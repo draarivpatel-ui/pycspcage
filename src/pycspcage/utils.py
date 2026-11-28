@@ -92,6 +92,12 @@ def resolve_parse_options(options: Optional[Mapping[str, Any]] = None) -> Mappin
     })
 
 
+def base64_value_has_mixed_alphabets(value: str) -> bool:
+    has_standard_alphabet = any(char in "+/" for char in value)
+    has_url_alphabet = any(char in "-_" for char in value)
+    return has_standard_alphabet and has_url_alphabet
+
+
 def decode_base64_value(value: object) -> Optional[bytes]:
     if not isinstance(value, str) or len(value) < 4 or len(value) > 1024:
         return None

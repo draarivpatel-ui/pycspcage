@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ast
+import os
 import re
 import subprocess
 import unittest
@@ -20,19 +21,31 @@ MAILBOX_FRAGMENTS = tuple("".join(parts).encode("ascii") for parts in (("g", "ma
 
 
 def tracked_files():
-    output = subprocess.check_output(["git", "ls-files", "-z"], cwd=str(ROOT), timeout=5)
-    names = [name for name in output.split(b"\x00") if name]
+    try:
+        probe = subprocess.run(["git", "ls-files", "-z"], cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=5)
+    except Exception:
+        probe = None
+    if probe is not None and probe.returncode == 0 and probe.stdout:
+        names = [name for name in probe.stdout.split(b"\x00") if name]
+        paths = []
+        for name in names:
+            relative = name.decode("utf-8").replace("\\", "/")
+            if relative.startswith(".git/") or "__pycache__/" in relative or relative.endswith((".pyc", ".pyo")):
+                continue
+            paths.append(ROOT / relative)
+        return paths
     paths = []
-    for name in names:
-        relative = name.decode("utf-8").replace("\\", "/")
-        if relative.startswith(".git/") or "__pycache__/" in relative or relative.endswith((".pyc", ".pyo")):
-            continue
-        paths.append(ROOT / relative)
-    return paths
+    for base, dirs, files in os.walk(str(ROOT)):
+        dirs[:] = [name for name in dirs if name not in (".git", "__pycache__", "build", "dist") and not name.endswith(".egg-info")]
+        for name in files:
+            if name.endswith((".pyc", ".pyo")) or name == ".DS_Store":
+                continue
+            paths.append(Path(base) / name)
+    return sorted(paths)
 
 
 class RepositoryHygieneTests(PyCspCageTestCase):
-    def test_file_inventory_exists_and_uses_git_index(self):
+    def test_file_inventory_exists_in_checkout_or_archive(self):
         files = tracked_files()
         self.assertGreater(len(files), 20)
         self.assertIn(ROOT / "src" / "pycspcage" / "__init__.py", files)

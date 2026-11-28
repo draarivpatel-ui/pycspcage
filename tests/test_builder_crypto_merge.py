@@ -208,7 +208,7 @@ INVALID_CRYPTO_SIZES = [-1, 0, 1, 8, 15, 65, 1024, True, 16.5, "16", None]
 MERGE_CASES = [
     (
         ("default-src 'self'", "default-src https://example.com"),
-        "default-src 'self' https://example.com",
+        "default-src 'none'",
     ),
     (
         ("object-src 'none'", "object-src 'self'"),
@@ -216,7 +216,7 @@ MERGE_CASES = [
     ),
     (
         ("script-src 'self'", "script-src 'self' https://example.com/app.js"),
-        "script-src 'self' https://example.com/app.js",
+        "script-src 'self'",
     ),
     (
         ("base-uri 'none'", "frame-ancestors 'none'"),
@@ -347,11 +347,61 @@ class MergeCoreTests(PyCspCageTestCase):
         self.assertIn("img-src 'self'", widened)
         self.assertNotIn("img-src 'none'", widened)
 
-    def test_unsafe_inline_merge_rejected(self):
-        self.assertCodeRaises("CSPCAGE_UNSAFE_INLINE_MERGE", merge_csp, "script-src 'unsafe-inline'", "script-src 'self'")
+    def test_mixed_none_input_does_not_widen_intersection(self):
+        merged = merge_csp({"script_src": ["'none'", "https://a.example"]}, {"script_src": ["https://a.example"]})
+        self.assertEqual(merged, "script-src 'none'")
 
-    def test_unsafe_inline_merge_explicitly_allowed(self):
-        merged = merge_csp("script-src 'unsafe-inline'", "script-src 'self'", options={"allow_unsafe_inline": True, "allow_none_widening": True})
+    def test_conflicting_sources_intersect_to_none(self):
+        merged = merge_csp("script-src 'self'", "script-src https://attacker.example")
+        self.assertEqual(merged, "script-src 'none'")
+
+    def test_only_shared_sources_survive_intersection(self):
+        merged = merge_csp("script-src 'self' https://a.example", "script-src 'self' https://b.example")
+        self.assertEqual(merged, "script-src 'self'")
+
+    def test_intersection_does_not_depend_on_input_order(self):
+        first = merge_csp("script-src 'self'", "script-src https://attacker.example")
+        second = merge_csp("script-src https://attacker.example", "script-src 'self'")
+        self.assertEqual(first, second)
+        self.assertNotIn("attacker.example", second)
+
+    def test_default_src_fallback_restricts_explicit_child_directive(self):
+        merged = merge_csp("default-src 'self'", "script-src https://attacker.example")
+        self.assertEqual(merged, "default-src 'self'; script-src 'none'")
+
+    def test_script_src_fallback_restricts_script_src_elem(self):
+        merged = merge_csp("script-src 'self'", "script-src-elem https://attacker.example")
+        self.assertEqual(merged, "script-src 'self'; script-src-elem 'none'")
+
+    def test_frame_src_uses_child_src_fallback(self):
+        merged = merge_csp("child-src 'self'", "frame-src https://attacker.example")
+        self.assertEqual(merged, "child-src 'self'; frame-src 'none'")
+
+    def test_worker_src_uses_script_src_when_child_src_absent(self):
+        merged = merge_csp("script-src 'self'", "worker-src https://attacker.example")
+        self.assertEqual(merged, "script-src 'self'; worker-src 'none'")
+
+    def test_sandbox_permissions_intersect(self):
+        merged = merge_csp("sandbox allow-scripts allow-forms", "sandbox allow-scripts")
+        self.assertEqual(merged, "sandbox allow-scripts")
+
+    def test_sandbox_empty_intersection_stays_maximally_restrictive(self):
+        merged = merge_csp("sandbox allow-scripts", "sandbox allow-forms")
+        self.assertEqual(merged, "sandbox")
+
+    def test_upgrade_insecure_requests_is_preserved(self):
+        merged = merge_csp("upgrade-insecure-requests", "default-src 'self'")
+        self.assertIn("upgrade-insecure-requests", merged)
+
+    def test_unsafe_inline_not_common_is_dropped(self):
+        merged = merge_csp("script-src 'unsafe-inline'", "script-src 'self'")
+        self.assertEqual(merged, "script-src 'none'")
+
+    def test_unsafe_inline_common_to_all_inputs_requires_explicit_option(self):
+        self.assertCodeRaises("CSPCAGE_UNSAFE_INLINE_MERGE", merge_csp, "script-src 'unsafe-inline'", "script-src 'unsafe-inline'")
+
+    def test_unsafe_inline_common_to_all_inputs_explicitly_allowed(self):
+        merged = merge_csp("script-src 'unsafe-inline'", "script-src 'unsafe-inline'", options={"allow_unsafe_inline": True})
         self.assertIn("'unsafe-inline'", merged)
 
     def test_multi_policy_input_rejected(self):

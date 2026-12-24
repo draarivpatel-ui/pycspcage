@@ -35,6 +35,7 @@ DEDUCTIONS = {
     "MISSING_SCRIPT_POLICY": 35,
     "REPORT_ENDPOINT_CREDENTIALS": 15,
     "NONE_WITH_OTHER_SOURCES": 15,
+    "TRUSTED_TYPES_NOT_REQUIRED": 0,
     "CSPCAGE_DUPLICATE_DIRECTIVE": 15,
     "CSPCAGE_UNKNOWN_DIRECTIVE": 15,
     "CSPCAGE_DEPRECATED_DIRECTIVE": 12,
@@ -467,6 +468,23 @@ def _strict_policy_shape(policy: Policy) -> bool:
     return bool(script_strict and _exactly_none(object_src) and base_strong and frame_strong)
 
 
+def _requires_trusted_types(policy: Policy) -> bool:
+    item = _directive(policy, "require-trusted-types-for")
+    return item is not None and "'script'" in item.tokens
+
+
+def _analyze_trusted_types(policies: Sequence[Policy], findings: List[AuditFinding], max_findings: int) -> None:
+    # The header does not show whether pages use DOM XSS sinks, so this is a notice
+    # without a deduction, and only for policies that already have the strict shape.
+    # Browsers enforce every policy, so one that requires Trusted Types is enough.
+    if any(_requires_trusted_types(policy) for policy in policies):
+        return
+    for policy in policies:
+        if _strict_policy_shape(policy):
+            _add(findings, max_findings, NOTICE, "TRUSTED_TYPES_NOT_REQUIRED", "the policy does not require Trusted Types, so DOM XSS sinks such as innerHTML still accept plain strings", policy_index=policy.index, directive="require-trusted-types-for", recommendation="Try require-trusted-types-for 'script' in a Content-Security-Policy-Report-Only header, move sink writes to a Trusted Types policy, then enforce it.")
+            return
+
+
 def audit_csp(input_value: Union[str, Sequence[str], ParsedCsp], options: Optional[Mapping[str, Any]] = None) -> AuditReport:
     """Audit CSP input without throwing for hostile policy text.
 
@@ -519,6 +537,7 @@ def audit_csp(input_value: Union[str, Sequence[str], ParsedCsp], options: Option
 
     if any(count > 1 for count in nonce_counts.values()):
         _add(findings, max_findings, WARNING, "REPEATED_NONCE", "the same nonce value appears repeatedly; repeated or static nonce deployment can make nonce protection worthless", recommendation="Generate a fresh nonce for every response and never reuse it.")
+    _analyze_trusted_types(parsed.policies, findings, max_findings)
 
     errors = sum(1 for finding in findings if finding.severity == ERROR)
     warnings = sum(1 for finding in findings if finding.severity == WARNING)

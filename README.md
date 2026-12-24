@@ -95,6 +95,7 @@ Detected classes include:
 - Wildcards, broad `https:` scheme sources, insecure HTTP, `data:`, `blob:`, `filesystem:`, wildcard ports, and executable schemes in critical directives.
 - The same broad sources in `worker-src`, `frame-src`, `child-src` and the `style-src` family, as warnings.
 - `sandbox` with both `allow-scripts` and `allow-same-origin`.
+- A strict-CSP shape without `require-trusted-types-for 'script'`, as a notice. The header does not show whether pages use DOM XSS sinks, so it does not change the score, `safe`, or the strict-CSP shape.
 - JSONP, AngularJS, and CDN script-gadget hosts such as Google-hosted libraries, jsDelivr, unpkg, cdnjs, raw GitHub content, cloud storage, and CDN wildcard hosts when they are not neutralized by `'strict-dynamic'`.
 - Nonces below 128 bits of decoded entropy, malformed nonce encodings, repeated nonces, predictable placeholders, constant byte sequences, ascending or descending byte sequences, and repeating byte pairs.
 - SHA-1, MD5, malformed base64 digests, and wrong digest lengths for SHA-256, SHA-384, and SHA-512.

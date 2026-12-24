@@ -8,13 +8,11 @@ The package uses only the Python standard library. It ships type information thr
 
 ## Install
 
-`pycspcage` is not on PyPI yet. Install it from GitHub:
-
-```console
-python3 -m pip install git+https://github.com/draarivpatel-ui/pycspcage.git
+```bash
+python3 -m pip install pycspcage
 ```
 
-Python 3.9 or newer is required.
+For a source checkout, use `python3 -m pip install .`.
 
 ## Quick start
 
@@ -240,4 +238,4 @@ python3 scripts/check_dist.py dist
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/draarivpatel-ui/pycspcage/blob/main/LICENSE).

@@ -122,7 +122,21 @@ def _script_relevant_directives(policy: Policy) -> List[Directive]:
 
 
 def _critical_source_directive(name: str) -> bool:
-    return name in ("script-src", "script-src-elem", "script-src-attr", "object-src", "default-src", "connect-src", "form-action")
+    return name in (
+        "script-src",
+        "script-src-elem",
+        "script-src-attr",
+        "object-src",
+        "default-src",
+        "connect-src",
+        "form-action",
+        "worker-src",
+        "frame-src",
+        "child-src",
+        "style-src",
+        "style-src-elem",
+        "style-src-attr",
+    )
 
 
 def _script_gadget_match(host: Optional[str]) -> Optional[str]:

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `worker-src`, `frame-src`, `child-src`, and the `style-src` family now receive the same source analysis as the other executable directives. Before this change `frame-src javascript:`, `worker-src blob:`, and `style-src http:` produced no findings and `is_safe_csp` returned true.
+
 ## 1.1.1 - 2026-12-24
 
 - Corrected the README installation instructions for the published package.

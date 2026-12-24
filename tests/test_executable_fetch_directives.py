@@ -1,8 +1,7 @@
-"""Regression tests: executable and framing fetch directives must receive source analysis.
+"""The directives for workers, frames and styles get a source analysis too.
 
-Before the fix, audit_csp analyzed sources only for seven critical directives,
-so worker-src blob:, frame-src javascript:, child-src data:, and style-src http:
-produced zero findings and is_safe_csp returned True.
+Their broad sources are warnings, so a policy that was accepted stays accepted.
+Only an executable scheme such as javascript: is an error everywhere.
 """
 from __future__ import annotations
 
@@ -19,48 +18,38 @@ def with_directive(directive):
 
 
 class ExecutableFetchDirectiveTests(PyCspCageTestCase):
-    def test_frame_src_javascript_scheme_is_an_error(self):
-        report = audit_csp(with_directive("frame-src javascript:"))
-        self.assertFinding(report, "DANGEROUS_SCRIPT_SCHEME")
-        self.assertFalse(is_safe_csp(with_directive("frame-src javascript:")))
+    def test_broad_sources_are_warnings(self):
+        cases = (
+            ("worker-src 'self' blob:", "DANGEROUS_DATA_SCHEME"),
+            ("worker-src data:", "DANGEROUS_DATA_SCHEME"),
+            ("child-src filesystem:", "DANGEROUS_DATA_SCHEME"),
+            ("frame-src *", "WILDCARD_SOURCE"),
+            ("frame-src https://*.player.example", "WILDCARD_HOST_SOURCE"),
+            ("frame-src https://player.example:*", "WILDCARD_PORT_SOURCE"),
+            ("frame-src https:", "BROAD_HTTPS_SCHEME"),
+            ("style-src http:", "INSECURE_HTTP_SCHEME"),
+            ("style-src-elem http://cdn.example", "INSECURE_HTTP_HOST"),
+        )
+        for directive, code in cases:
+            with self.subTest(directive=directive):
+                policy = with_directive(directive)
+                report = audit_csp(policy)
+                name = directive.split()[0]
+                found = [item for item in report.findings if item.code == code and item.directive == name]
+                self.assertEqual([item.severity for item in found], ["warning"])
+                self.assertTrue(is_safe_csp(policy))
 
-    def test_worker_src_blob_is_an_error(self):
-        report = audit_csp(with_directive("worker-src blob:"))
-        self.assertFinding(report, "DANGEROUS_DATA_SCHEME")
-        self.assertFalse(is_safe_csp(with_directive("worker-src blob:")))
+    def test_executable_scheme_is_an_error(self):
+        for name in ("worker-src", "frame-src", "child-src", "style-src", "style-src-elem", "style-src-attr"):
+            with self.subTest(directive=name):
+                policy = with_directive(name + " javascript:")
+                self.assertFinding(audit_csp(policy), "DANGEROUS_SCRIPT_SCHEME")
+                self.assertFalse(is_safe_csp(policy))
 
-    def test_worker_src_data_is_an_error(self):
-        report = audit_csp(with_directive("worker-src data:"))
-        self.assertFinding(report, "DANGEROUS_DATA_SCHEME")
-        self.assertFalse(is_safe_csp(with_directive("worker-src data:")))
-
-    def test_child_src_filesystem_is_an_error(self):
-        report = audit_csp(with_directive("child-src filesystem:"))
-        self.assertFinding(report, "DANGEROUS_DATA_SCHEME")
-        self.assertFalse(is_safe_csp(with_directive("child-src filesystem:")))
-
-    def test_frame_src_wildcard_is_an_error(self):
-        report = audit_csp(with_directive("frame-src *"))
-        self.assertFinding(report, "WILDCARD_SOURCE")
-        self.assertFalse(is_safe_csp(with_directive("frame-src *")))
-
-    def test_worker_src_broad_https_is_an_error(self):
-        report = audit_csp(with_directive("worker-src https:"))
-        self.assertFinding(report, "BROAD_HTTPS_SCHEME")
-        self.assertFalse(is_safe_csp(with_directive("worker-src https:")))
-
-    def test_style_src_http_is_an_error(self):
-        report = audit_csp(with_directive("style-src http:"))
-        self.assertFinding(report, "INSECURE_HTTP_SCHEME")
-        self.assertFalse(is_safe_csp(with_directive("style-src http:")))
-
-    def test_style_src_elem_http_host_is_an_error(self):
-        report = audit_csp(with_directive("style-src-elem http://cdn.example"))
-        self.assertFinding(report, "INSECURE_HTTP_HOST")
-
-    def test_frame_src_http_is_an_error(self):
-        report = audit_csp(with_directive("frame-src http:"))
-        self.assertFinding(report, "INSECURE_HTTP_SCHEME")
+    def test_script_directives_keep_their_errors(self):
+        for directive in ("script-src-elem blob:", "script-src-elem *", "object-src http:", "connect-src *"):
+            with self.subTest(directive=directive):
+                self.assertFalse(is_safe_csp("default-src 'none'; " + directive))
 
     def test_clean_worker_src_self_stays_safe(self):
         report = audit_csp(with_directive("worker-src 'self'"))

@@ -121,6 +121,13 @@ def _script_relevant_directives(policy: Policy) -> List[Directive]:
     return output
 
 
+# Broad sources here are worth a warning, but many honest sites need them, such
+# as blob: workers for maps and editors or wildcard hosts for embedded players.
+_WARN_ONLY_SOURCE_DIRECTIVES = frozenset(
+    ("worker-src", "frame-src", "child-src", "style-src", "style-src-elem", "style-src-attr")
+)
+
+
 def _critical_source_directive(name: str) -> bool:
     return name in (
         "script-src",
@@ -130,13 +137,7 @@ def _critical_source_directive(name: str) -> bool:
         "default-src",
         "connect-src",
         "form-action",
-        "worker-src",
-        "frame-src",
-        "child-src",
-        "style-src",
-        "style-src-elem",
-        "style-src-attr",
-    )
+    ) or name in _WARN_ONLY_SOURCE_DIRECTIVES
 
 
 def _script_gadget_match(host: Optional[str]) -> Optional[str]:
@@ -180,28 +181,30 @@ def _analyze_critical_sources(policy: Policy, item: Directive, findings: List[Au
     if not _critical_source_directive(item.name):
         return
     context = {"policy_index": policy.index, "directive": item.name}
+    warn_only = item.name in _WARN_ONLY_SOURCE_DIRECTIVES
+    default_severity = WARNING if warn_only else ERROR
     for source in item.sources:
         if source.kind == "wildcard":
-            _add(findings, max_findings, ERROR, "WILDCARD_SOURCE", "a wildcard source permits scripts, objects, or connections from arbitrary origins", recommendation="Replace wildcards with exact HTTPS origins.", **context)
+            _add(findings, max_findings, default_severity, "WILDCARD_SOURCE", "a wildcard source permits content or connections from arbitrary origins", recommendation="Replace wildcards with exact HTTPS origins.", **context)
         if source.kind == "scheme":
             if source.scheme == "http":
-                _add(findings, max_findings, ERROR, "INSECURE_HTTP_SCHEME", "the http scheme permits network attackers to replace protected resources", recommendation="Use exact HTTPS origins.", **context)
+                _add(findings, max_findings, default_severity, "INSECURE_HTTP_SCHEME", "the http scheme permits network attackers to replace protected resources", recommendation="Use exact HTTPS origins.", **context)
             elif source.scheme == "https":
-                severity = WARNING if item.name in ("connect-src", "form-action") else ERROR
+                severity = WARNING if item.name in ("connect-src", "form-action") else default_severity
                 _add(findings, max_findings, severity, "BROAD_HTTPS_SCHEME", "the bare https scheme is a wildcard over every HTTPS origin", recommendation="Use exact HTTPS origins.", **context)
             elif source.scheme in ("data", "blob", "filesystem"):
-                severity = WARNING if item.name == "connect-src" else ERROR
+                severity = WARNING if item.name == "connect-src" else default_severity
                 _add(findings, max_findings, severity, "DANGEROUS_DATA_SCHEME", str(source.scheme) + " is a dangerous broad scheme in " + item.name, recommendation="Remove data, blob, and filesystem schemes from executable or connection directives.", **context)
             elif source.scheme in ("javascript", "vbscript"):
                 _add(findings, max_findings, ERROR, "DANGEROUS_SCRIPT_SCHEME", str(source.scheme) + " is an executable scheme", recommendation="Remove executable schemes immediately.", **context)
         if source.kind == "host":
             if source.scheme == "http":
-                _add(findings, max_findings, ERROR, "INSECURE_HTTP_HOST", "an explicit HTTP host can be replaced by a network attacker", recommendation="Use HTTPS for every external origin.", **context)
+                _add(findings, max_findings, default_severity, "INSECURE_HTTP_HOST", "an explicit HTTP host can be replaced by a network attacker", recommendation="Use HTTPS for every external origin.", **context)
             if source.host_is_wildcard:
-                severity = WARNING if item.name in ("connect-src", "form-action") else ERROR
+                severity = WARNING if item.name in ("connect-src", "form-action") else default_severity
                 _add(findings, max_findings, severity, "WILDCARD_HOST_SOURCE", "subdomain wildcard hosting is broader than an exact origin allowlist", recommendation="Use exact host names and paths where possible.", **context)
             if source.port == "*":
-                severity = WARNING if item.name in ("connect-src", "form-action") else ERROR
+                severity = WARNING if item.name in ("connect-src", "form-action") else default_severity
                 _add(findings, max_findings, severity, "WILDCARD_PORT_SOURCE", "a wildcard port broadens the origin beyond a single HTTPS service", recommendation="Pin the expected HTTPS port or omit the port for the scheme default.", **context)
 
 
@@ -400,7 +403,7 @@ def _analyze_sandbox(policy: Policy, findings: List[AuditFinding], max_findings:
         return
     tokens = {token.lower() for token in sandbox.tokens}
     if "allow-scripts" in tokens and "allow-same-origin" in tokens:
-        _add(findings, max_findings, WARNING, "SANDBOX_ESCAPE_COMBINATION", "sandbox combines allow-scripts with allow-same-origin; same-origin sandboxed content can then script inside the embedding origin, which defeats the sandbox for exactly the content it is meant to isolate", policy_index=policy.index, directive="sandbox", recommendation="Drop one of the two tokens, or serve sandboxed content from a separate origin.")
+        _add(findings, max_findings, WARNING, "SANDBOX_ESCAPE_COMBINATION", "sandbox combines allow-scripts with allow-same-origin; a page with both can remove its own sandbox when the page around it has the same origin", policy_index=policy.index, directive="sandbox", recommendation="Drop one of the two tokens, or serve sandboxed content from a separate origin.")
 
 
 def _analyze_reporting(policy: Policy, findings: List[AuditFinding], max_findings: int) -> None:

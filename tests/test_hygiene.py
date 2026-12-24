@@ -158,7 +158,7 @@ class PackagingMetadataTests(PyCspCageTestCase):
     def test_pyproject_metadata(self):
         text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
         self.assertIn('name = "pycspcage"', text)
-        self.assertIn('version = "1.0.0"', text)
+        self.assertIn('version = "1.1.0"', text)
         self.assertIn('requires-python = ">=3.9"', text)
         self.assertIn('build-backend = "setuptools.build_meta"', text)
         self.assertIn('pycspcage = "pycspcage.cli:main"', text)
@@ -170,7 +170,7 @@ class PackagingMetadataTests(PyCspCageTestCase):
         self.assertNotIn("[project.optional-dependencies]", text)
 
     def test_package_version_constant(self):
-        self.assertEqual(CSPCAGE_VERSION, "1.0.0")
+        self.assertEqual(CSPCAGE_VERSION, "1.1.0")
 
     def test_py_typed_is_empty_marker(self):
         self.assertEqual((ROOT / "src" / "pycspcage" / "py.typed").read_bytes(), b"")

@@ -199,12 +199,9 @@ def _parse_host_source(token: str) -> SourceExpression:
     probe_host = host_part_for_ambiguity[2:] if host_part_for_ambiguity.startswith("*.") else host_part_for_ambiguity
     probe_host = probe_host[:-1] if probe_host.endswith(".") else probe_host
     if probe_host and not _validate_ipv4(probe_host):
-        numericish = re.match(r"^[0-9.]+$", probe_host) is not None
-        leading_number_form = any(
-            (label.lower().startswith("0x") and len(label) > 2) or (len(label) > 1 and label.startswith("0") and label.isdigit())
-            for label in probe_host.split(".")
-        )
-        if numericish or leading_number_form:
+        # WHATWG URL "ends in a number": only the last label makes a host an IPv4
+        # address, so names such as 0xproject.com and 007.com are ordinary.
+        if re.match(r"^(?:[0-9]+|0[xX][0-9A-Fa-f]*)$", probe_host.rsplit(".", 1)[-1]) is not None:
             raise _host_error("non-canonical numeric host forms are forbidden")
     host, port, wildcard_host, ipv6 = _parse_host_and_port(host_port)
     if "*" in path:
@@ -330,7 +327,7 @@ def _validate_directive_value(name: str, tokens: List[str], state: _ParseState, 
             state.error(CSPCAGE_ERROR_CODES["MISSING_DIRECTIVE_VALUE"], "trusted-types requires at least one token")
         for token in tokens:
             lower = token.lower()
-            valid = lower in ("'none'", "'allow-duplicates'", "*") or re.match(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$", token) is not None
+            valid = lower in ("'none'", "'allow-duplicates'", "*") or re.match(r"^[A-Za-z0-9#=_/@.%-]{1,64}$", token) is not None
             if not valid:
                 state.error(CSPCAGE_ERROR_CODES["INVALID_SOURCE_EXPRESSION"], "trusted-types policy name is malformed")
         return token_tuple, ()

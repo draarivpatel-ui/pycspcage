@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `worker-src`, `frame-src`, `child-src`, and the `style-src` family now receive the same source analysis as the other executable directives. Before this change `frame-src javascript:`, `worker-src blob:`, and `style-src http:` produced no findings and `is_safe_csp` returned true.
+- `sandbox` tokens are now analyzed semantically. The combination of `allow-scripts` and `allow-same-origin`, which lets same-origin sandboxed content script inside the embedding origin and defeat the sandbox, is reported as a warning.
 
 ## 1.1.1 - 2026-12-24
 

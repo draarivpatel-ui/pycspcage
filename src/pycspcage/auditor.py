@@ -394,6 +394,15 @@ def _analyze_one_endpoint(token: str, policy: Policy, directive_name: str, findi
         _add(findings, max_findings, WARNING, "REPORT_ENDPOINT_TOO_BROAD", "reporting endpoint is broad or unprefixed and may mix sensitive violation reports with unrelated traffic", recommendation="Use a dedicated HTTPS reporting path.", **context)
 
 
+def _analyze_sandbox(policy: Policy, findings: List[AuditFinding], max_findings: int) -> None:
+    sandbox = _directive(policy, "sandbox")
+    if sandbox is None:
+        return
+    tokens = {token.lower() for token in sandbox.tokens}
+    if "allow-scripts" in tokens and "allow-same-origin" in tokens:
+        _add(findings, max_findings, WARNING, "SANDBOX_ESCAPE_COMBINATION", "sandbox combines allow-scripts with allow-same-origin; same-origin sandboxed content can then script inside the embedding origin, which defeats the sandbox for exactly the content it is meant to isolate", policy_index=policy.index, directive="sandbox", recommendation="Drop one of the two tokens, or serve sandboxed content from a separate origin.")
+
+
 def _analyze_reporting(policy: Policy, findings: List[AuditFinding], max_findings: int) -> None:
     report_uri = _directive(policy, "report-uri")
     if report_uri is not None:
@@ -503,6 +512,7 @@ def audit_csp(input_value: Union[str, Sequence[str], ParsedCsp], options: Option
         _analyze_cdn_gadgets(policy, findings, max_findings)
         _analyze_nonces(policy, findings, max_findings, nonce_counts)
         _analyze_reporting(policy, findings, max_findings)
+        _analyze_sandbox(policy, findings, max_findings)
 
     if any(count > 1 for count in nonce_counts.values()):
         _add(findings, max_findings, WARNING, "REPEATED_NONCE", "the same nonce value appears repeatedly; repeated or static nonce deployment can make nonce protection worthless", recommendation="Generate a fresh nonce for every response and never reuse it.")

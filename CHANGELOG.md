@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 - 2026-12-24
 
 - The audit now looks at the sources of `worker-src`, `frame-src`, `child-src` and the `style-src` family, which it passed over before. Broad ones such as `frame-src *`, `worker-src blob:` and `style-src http:` are warnings, so `is_safe_csp` gives the same answer for them as before. `javascript:` and `vbscript:` are errors there, as everywhere else.
 - `sandbox` with both `allow-scripts` and `allow-same-origin` is a warning now. A page with these two can remove its own sandbox when the page around it has the same origin.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 - 2026-12-24
+
+- Corrected the README installation instructions for the published package.
+- Made the README license link absolute.
+
 ## 1.1.0
 
 - A policy with only one of `script-src-elem` and `script-src-attr`, and no `script-src` or `default-src`, is reported as `MISSING_SCRIPT_POLICY`.

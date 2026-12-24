@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from types import MappingProxyType
 
-CSPCAGE_VERSION = "1.1.1"
+CSPCAGE_VERSION = "1.2.0"
 
 CSPCAGE_ERROR_CODES = MappingProxyType({
     "INVALID_INPUT": "CSPCAGE_INVALID_INPUT",

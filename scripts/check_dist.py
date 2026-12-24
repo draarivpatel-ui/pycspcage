@@ -58,7 +58,7 @@ def _check_wheel(path: Path, errors: List[str]) -> None:
             metadata = archive.read(metadata_names[0]).decode("utf-8", "replace")
             if "Name: pycspcage" not in metadata:
                 _fail(errors, "wheel METADATA has the wrong package name")
-            if "Version: 1.1.1" not in metadata:
+            if "Version: 1.2.0" not in metadata:
                 _fail(errors, "wheel METADATA has the wrong version")
             if "Requires-Python: >=3.9" not in metadata:
                 _fail(errors, "wheel METADATA is missing Requires-Python >=3.9")
@@ -106,7 +106,7 @@ def _check_sdist(path: Path, errors: List[str]) -> None:
                 metadata = extracted.read().decode("utf-8", "replace")
                 if "Name: pycspcage" not in metadata:
                     _fail(errors, "sdist PKG-INFO has the wrong package name")
-                if "Version: 1.1.1" not in metadata:
+                if "Version: 1.2.0" not in metadata:
                     _fail(errors, "sdist PKG-INFO has the wrong version")
                 if "Requires-Python: >=3.9" not in metadata:
                     _fail(errors, "sdist PKG-INFO is missing Requires-Python >=3.9")

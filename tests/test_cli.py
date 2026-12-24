@@ -30,7 +30,7 @@ class CliCoreTests(PyCspCageTestCase):
     def test_version_exact(self):
         result = run_cli(["--version"])
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout.strip(), "pycspcage 1.0.0")
+        self.assertEqual(result.stdout.strip(), "pycspcage 1.1.0")
         self.assertEqual(result.stderr, "")
 
     def test_help_zero(self):

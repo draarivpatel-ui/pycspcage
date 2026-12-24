@@ -89,7 +89,7 @@ Detected classes include:
 - Active `'unsafe-inline'` in script directives.
 - CSP3 nonce or hash shadowing of `'unsafe-inline'`, with the legacy-browser bypass called out separately.
 - `'unsafe-eval'`, `'wasm-unsafe-eval'`, and `'unsafe-hashes'`.
-- Missing script fallback policy and missing `default-src` fallback.
+- Missing script fallback policy, also when only one of `script-src-elem` and `script-src-attr` is set, and missing `default-src` fallback.
 - Missing `object-src 'none'` and permissive object sources.
 - Missing or broad `base-uri` protection against base-tag hijacking.
 - Missing or weak `frame-ancestors` clickjacking protection.

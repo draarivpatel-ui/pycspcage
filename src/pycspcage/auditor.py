@@ -5,7 +5,7 @@ import ipaddress
 import re
 from types import MappingProxyType
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from .constants import CSP_PARSE_BOUNDS, CSPCAGE_ERROR_CODES, CSPCAGE_SEVERITY, PLACEHOLDER_NONCE_VALUES, SCRIPT_GADGET_HOSTS
 from .errors import CspCageError
@@ -192,7 +192,8 @@ def _analyze_critical_sources(policy: Policy, item: Directive, findings: List[Au
 
 
 def _cdn_path_is_known_gadget(path: str) -> bool:
-    lower = path.lower()
+    # Browsers percent-decode both paths before they compare them.
+    lower = unquote(path).lower()
     return any(marker in lower for marker in ("angular", "angularjs", "jsonp", "callback"))
 
 
@@ -220,7 +221,9 @@ def _analyze_framework_gaps(policy: Policy, findings: List[AuditFinding], max_fi
     script_attr = _directive(policy, "script-src-attr")
     if default_src is None:
         _add(findings, max_findings, WARNING, "MISSING_DEFAULT_SRC", "default-src is missing, so unlisted fetch directives have no restrictive fallback", policy_index=policy.index, directive="default-src", recommendation="Add default-src 'none' or default-src 'self'.")
-    if script_src is None and default_src is None and script_elem is None and script_attr is None:
+    # script-src-elem and script-src-attr each cover one half: alone, they leave
+    # either every <script> element or every inline event handler unrestricted.
+    if script_src is None and default_src is None and (script_elem is None or script_attr is None):
         _add(findings, max_findings, ERROR, "MISSING_SCRIPT_POLICY", "neither script-src nor default-src constrains script execution", policy_index=policy.index, directive="script-src", recommendation="Add script-src with a strong nonce or hash and object-src 'none'.")
     elif script_src is None:
         _add(findings, max_findings, WARNING, "MISSING_SCRIPT_SRC", "script-src is missing and script execution relies on partial or fallback directives", policy_index=policy.index, directive="script-src", recommendation="Add an explicit script-src policy.")

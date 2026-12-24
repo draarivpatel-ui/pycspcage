@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+- A policy with only one of `script-src-elem` and `script-src-attr`, and no `script-src` or `default-src`, is reported as `MISSING_SCRIPT_POLICY`.
+- Known gadget paths are also found when they are percent-encoded.
+- Host names such as `0xproject.com` and `007.com` are accepted. Only the last label can make a host an IP address.
+- All characters of the Trusted Types policy name grammar are accepted, for example `nextjs#bundler`.
+
 ## 1.0.0
 
 Initial production release.

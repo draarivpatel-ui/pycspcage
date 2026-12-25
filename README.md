@@ -171,7 +171,7 @@ python3 -m pycspcage audit "script-src 'unsafe-inline'" --json
 python3 -m pycspcage strict
 python3 -m pycspcage nonce 16
 python3 -m pycspcage hash "console.log(1)" --algorithm sha256
-python3 -m pycspcage build '{"default_src":["'"'self"'"],"object_src":["'"'none"'"]}'
+python3 -m pycspcage build "{\"default_src\":[\"'self'\"],\"object_src\":[\"'none'\"]}"
 ```
 
 Audit exit code is zero when the policy is safe and one when findings block it. Invalid input and malformed CLI use exit with code two. Error output is bounded and control characters are stripped.

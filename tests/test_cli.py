@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import shlex
 import subprocess
 import sys
 import unittest
@@ -27,6 +28,14 @@ def run_cli(args):
 
 
 class CliCoreTests(PyCspCageTestCase):
+    def test_readme_build_command(self):
+        lines = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
+        command = next(line for line in lines if line.startswith("python3 -m pycspcage build "))
+        result = run_cli(shlex.split(command)[3:])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("default-src 'self'", result.stdout)
+        self.assertIn("object-src 'none'", result.stdout)
+
     def test_version_exact(self):
         result = run_cli(["--version"])
         self.assertEqual(result.returncode, 0)

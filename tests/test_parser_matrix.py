@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import unittest
 
-from helpers import PyCspCageTestCase, b64, strict_header, strong_nonce, valid_hash
-from pycspcage import CSP_DIRECTIVES, CSPCAGE_ERROR_CODES, CspCageError, parse_csp, parse_source_expression
+from helpers import PyCspCageTestCase, b64, strict_header, valid_hash
+from pycspcage import CSP_DIRECTIVES, CspCageError, parse_csp, parse_source_expression
 
 
 def source_test_header(token):

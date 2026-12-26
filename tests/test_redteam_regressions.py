@@ -4,7 +4,7 @@ from __future__ import annotations
 import unittest
 
 from helpers import PyCspCageTestCase, b64, strong_nonce, valid_hash
-from pycspcage import CSPCAGE_ERROR_CODES, CspCageError, audit_csp, parse_csp
+from pycspcage import CspCageError, audit_csp, parse_csp
 
 
 def script_policy(source):
@@ -13,10 +13,6 @@ def script_policy(source):
 
 def endpoint_policy(endpoint):
     return "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; report-uri " + endpoint
-
-
-def finding_codes(report):
-    return {finding.code for finding in report.findings}
 
 
 class RedTeamRegressionTests(PyCspCageTestCase):

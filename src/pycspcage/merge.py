@@ -21,8 +21,6 @@ _FETCH_FALLBACKS = {
     "worker-src": ("child-src", "script-src"),
 }
 
-_RESTRICTIVE_NON_SOURCE_DIRECTIVES = frozenset(("sandbox", "trusted-types"))
-
 _STRICT_DYNAMIC_MERGE_DIRECTIVES = frozenset(("default-src", "script-src", "script-src-elem", "script-src-attr"))
 
 _STRICT_DYNAMIC_FALLBACK_SOURCES = frozenset(("default-src", "script-src"))

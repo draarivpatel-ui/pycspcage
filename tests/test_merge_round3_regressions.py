@@ -3,15 +3,8 @@ from __future__ import annotations
 
 import unittest
 
-from helpers import PyCspCageTestCase
-from pycspcage import merge_csp, parse_csp
-
-
-def directive_tokens(header, name):
-    directive = parse_csp(header).policies[0].directive(name)
-    if directive is None:
-        return None
-    return list(directive.tokens)
+from helpers import PyCspCageTestCase, directive_tokens
+from pycspcage import merge_csp
 
 
 class MergeRound3RegressionTests(PyCspCageTestCase):

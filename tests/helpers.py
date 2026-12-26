@@ -12,6 +12,15 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 
+def directive_tokens(header, name):
+    from pycspcage import parse_csp
+
+    directive = parse_csp(header).policies[0].directive(name)
+    if directive is None:
+        return None
+    return list(directive.tokens)
+
+
 def b64(data: bytes) -> str:
     return base64.b64encode(data).decode("ascii")
 

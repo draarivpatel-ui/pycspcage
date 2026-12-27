@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0 - 2026-12-27
+
+- A policy with the strict-CSP shape but no `require-trusted-types-for 'script'` now gets a `TRUSTED_TYPES_NOT_REQUIRED` notice. It does not change the score, `safe`, or the strict-CSP shape. Contributed by KaranDev316.
+- Corrected the shell quoting in the README build command.
+
 ## 1.2.0 - 2026-12-24
 
 - The audit now looks at the sources of `worker-src`, `frame-src`, `child-src` and the `style-src` family, which it passed over before. Broad ones such as `frame-src *`, `worker-src blob:` and `style-src http:` are warnings, so `is_safe_csp` gives the same answer for them as before. `javascript:` and `vbscript:` are errors there, as everywhere else.
